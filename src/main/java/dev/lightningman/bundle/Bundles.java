@@ -8,16 +8,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
-/**
- * Reading and writing bundle data. Other plugins don't need to depend on this:
- * a bundle stores the ids of the items inside as a comma separated string under
- * the "mythicalbundle:ids" key, so checking that tag is enough.
- */
 public final class Bundles {
 
     public static final NamespacedKey BUNDLE = new NamespacedKey("mythicalbundle", "bundle");
@@ -30,7 +22,6 @@ public final class Bundles {
     private Bundles() {
     }
 
-    /** The custom item id (customitems:id, then nexo:id), or null. */
     public static @Nullable String itemId(@Nullable ItemStack item) {
         if (item == null || item.isEmpty() || !item.hasItemMeta()) return null;
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
@@ -38,7 +29,6 @@ public final class Bundles {
         return id != null ? id : pdc.get(NEXO_ID, PersistentDataType.STRING);
     }
 
-    /** The bundle's unique id, or null if the item isn't a Mythical Bundle. */
     public static @Nullable String bundleId(@Nullable ItemStack item) {
         if (item == null || item.isEmpty() || !item.hasItemMeta()) return null;
         return item.getItemMeta().getPersistentDataContainer().get(BUNDLE, PersistentDataType.STRING);
@@ -48,26 +38,13 @@ public final class Bundles {
         return bundleId(item) != null;
     }
 
-    /** Ids of the items inside the bundle. */
-    public static Set<String> ids(@Nullable ItemStack item) {
-        if (item == null || item.isEmpty() || !item.hasItemMeta()) return Set.of();
-        String raw = item.getItemMeta().getPersistentDataContainer().get(IDS, PersistentDataType.STRING);
-        if (raw == null || raw.isEmpty()) return Set.of();
-        return new LinkedHashSet<>(Arrays.asList(raw.split(",")));
-    }
-
     /** True if the player has the item, loose or inside a bundle. */
     public static boolean has(Player player, String id) {
         for (ItemStack item : player.getInventory().getContents()) {
-            if (id.equals(itemId(item)) || ids(item).contains(id)) return true;
-        }
-        return false;
-    }
-
-    /** True if any bundle in the player's inventory holds the item. */
-    public static boolean inBundle(Player player, String id) {
-        for (ItemStack item : player.getInventory().getContents()) {
-            if (ids(item).contains(id)) return true;
+            if (id.equals(itemId(item))) return true;
+            if (!isBundle(item)) continue;
+            String ids = item.getItemMeta().getPersistentDataContainer().get(IDS, PersistentDataType.STRING);
+            if (ids != null && List.of(ids.split(",")).contains(id)) return true;
         }
         return false;
     }

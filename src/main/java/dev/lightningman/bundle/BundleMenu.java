@@ -13,13 +13,11 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The bundle's items are moved into this menu while it's open, and written back
- * when it closes. The bundle is empty while open, so nothing can be duplicated
- * if it somehow leaves the inventory.
+ * While the menu is open the items live here and the bundle itself is empty,
+ * so nothing can be duplicated if the bundle leaves the inventory.
  */
 public final class BundleMenu implements InventoryHolder {
 
-    /** Bundles whose items are in a menu right now. Opening one again would show it empty. */
     private static final Set<String> OPEN = new HashSet<>();
 
     private final MythicalBundle plugin;
@@ -37,22 +35,17 @@ public final class BundleMenu implements InventoryHolder {
         PlayerInventory inv = player.getInventory();
         ItemStack bundle = inv.getItem(slot);
         String id = Bundles.bundleId(bundle);
+        // Right-clicking a block also fires a right-click in the air, so this can run twice.
         if (id == null || OPEN.contains(id)) return;
-        // A right-click on a block can also fire a right-click in the air; don't open twice.
         if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof BundleMenu) return;
 
         OPEN.add(id);
         BundleMenu menu = new BundleMenu(plugin, id);
         List<ItemStack> items = Bundles.nonEmpty(Bundles.contents(bundle));
-        ItemStack[] slots = new ItemStack[menu.inventory.getSize()];
         for (int i = 0; i < items.size(); i++) {
-            if (i < slots.length) {
-                slots[i] = items.get(i);
-            } else {
-                inv.addItem(items.get(i)).values().forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
-            }
+            if (i < menu.inventory.getSize()) menu.inventory.setItem(i, items.get(i));
+            else give(player, items.get(i));
         }
-        menu.inventory.setContents(slots);
 
         ItemStack emptied = bundle.clone();
         plugin.write(emptied, new ItemStack[0]);
@@ -61,15 +54,10 @@ public final class BundleMenu implements InventoryHolder {
         player.openInventory(menu.inventory);
     }
 
-    public String bundleId() {
-        return bundleId;
-    }
-
     public boolean isOpenBundle(ItemStack item) {
         return bundleId.equals(Bundles.bundleId(item));
     }
 
-    /** True if the menu already holds an item with this id. */
     public boolean contains(String id) {
         for (ItemStack item : inventory.getContents()) {
             if (id.equals(Bundles.itemId(item))) return true;
@@ -77,13 +65,10 @@ public final class BundleMenu implements InventoryHolder {
         return false;
     }
 
-    /** Writes the menu back into the bundle. Items are given back if the bundle is gone. */
+    /** Writes the menu back into the bundle, or gives the items back if the bundle is gone. */
     public void save(Player player) {
         if (saved) return;
-        saved = true;
-        OPEN.remove(bundleId);
-        ItemStack[] items = copy(inventory.getContents());
-        inventory.clear();
+        ItemStack[] items = takeContents();
 
         PlayerInventory inv = player.getInventory();
         for (int slot = 0; slot < inv.getSize(); slot++) {
@@ -96,39 +81,36 @@ public final class BundleMenu implements InventoryHolder {
                 return;
             }
         }
-        for (ItemStack item : Bundles.nonEmpty(items)) {
-            inv.addItem(item).values().forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
-        }
+        for (ItemStack item : Bundles.nonEmpty(items)) give(player, item);
     }
 
-    /** Empties the menu and returns what was in it. */
-    public List<ItemStack> takeAll() {
+    /** On death: writes into the dropped bundle, or returns the items to drop loose. */
+    public List<ItemStack> saveInto(List<ItemStack> drops) {
+        if (saved) return List.of();
+        ItemStack[] items = takeContents();
+        for (ItemStack drop : drops) {
+            if (isOpenBundle(drop)) {
+                plugin.write(drop, items);
+                return List.of();
+            }
+        }
+        return Bundles.nonEmpty(items);
+    }
+
+    private ItemStack[] takeContents() {
         saved = true;
         OPEN.remove(bundleId);
-        List<ItemStack> items = Bundles.nonEmpty(copy(inventory.getContents()));
+        ItemStack[] items = inventory.getContents();
+        for (int i = 0; i < items.length; i++) {
+            if (items[i] != null) items[i] = items[i].clone();
+        }
         inventory.clear();
         return items;
     }
 
-    /** Writes the menu into a bundle that's no longer in the inventory, such as a death drop. */
-    public boolean saveInto(List<ItemStack> drops) {
-        if (saved) return false;
-        for (ItemStack item : drops) {
-            if (isOpenBundle(item)) {
-                saved = true;
-                OPEN.remove(bundleId);
-                plugin.write(item, inventory.getContents());
-                inventory.clear();
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static ItemStack[] copy(ItemStack[] items) {
-        ItemStack[] copy = new ItemStack[items.length];
-        for (int i = 0; i < items.length; i++) copy[i] = items[i] == null ? null : items[i].clone();
-        return copy;
+    private static void give(Player player, ItemStack item) {
+        player.getInventory().addItem(item).values()
+                .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
     }
 
     @Override

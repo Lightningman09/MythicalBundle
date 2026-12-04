@@ -2,12 +2,12 @@ name: MythicalBundle
 version: ${version}
 main: dev.lightningman.bundle.MythicalBundle
 api-version: '26.2'
-description: A bundle for passive items that keeps working while they're inside.
+description: A bundle for passive items that keep working while inside.
 
 commands:
   mythicalbundle:
-    description: Give bundles and manage which items fit in them.
-    usage: /mythicalbundle <give <player> [amount] | allow [note] | disallow [id] | list | reload>
+    description: Give a Mythical Bundle or reload the config.
+    usage: /mythicalbundle <give <player> [amount] | reload>
     aliases: [mbundle]
     permission: mythicalbundle.admin
 
@@ -16,5 +16,5 @@ permissions:
     description: Open a Mythical Bundle
     default: true
   mythicalbundle.admin:
-    description: /mythicalbundle give, allow, disallow, list and reload
+    description: /mythicalbundle give and reload
     default: op

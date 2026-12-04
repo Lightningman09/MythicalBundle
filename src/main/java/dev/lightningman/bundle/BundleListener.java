@@ -1,6 +1,5 @@
 package dev.lightningman.bundle;
 
-import org.bukkit.Keyed;
 import org.bukkit.block.Block;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
@@ -8,10 +7,8 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.CrafterCraftEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.ClickType;
-import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -21,7 +18,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.meta.BundleMeta;
 
 public final class BundleListener implements Listener {
@@ -57,7 +53,7 @@ public final class BundleListener implements Listener {
         Inventory top = event.getView().getTopInventory();
         Inventory clicked = event.getClickedInventory();
 
-        // The creative inventory sends whole items from the client, which can overwrite a bundle.
+        // The creative inventory sends whole items from the client, which could overwrite a bundle.
         if (event.getClick() == ClickType.CREATIVE) {
             if (unsafeCreative(top, current, cursor)) {
                 event.setCancelled(true);
@@ -88,7 +84,7 @@ public final class BundleListener implements Listener {
             }
             if (incoming == null || incoming.isEmpty()) return;
 
-            // Right-clicking a slot with a stack on the cursor only places one.
+            // A right-click only places one from the cursor stack.
             int amount = incoming == cursor && event.getClick() == ClickType.RIGHT ? 1 : incoming.getAmount();
             String refusal = refusal(menu, incoming, amount, 1);
             if (refusal != null) {
@@ -102,7 +98,7 @@ public final class BundleListener implements Listener {
         boolean cursorBundle = Bundles.isBundle(cursor);
         if (!currentBundle && !cursorBundle) return;
 
-        // Stop vanilla bundle insert and take out on this item.
+        // Stop vanilla bundle insert and take out.
         boolean cursorEmpty = cursor == null || cursor.isEmpty();
         boolean currentEmpty = current == null || current.isEmpty();
         if ((currentBundle && !cursorEmpty) || (cursorBundle && !currentEmpty)) {
@@ -143,35 +139,6 @@ public final class BundleListener implements Listener {
         }
     }
 
-    private static boolean unsafeCreative(Inventory top, ItemStack current, ItemStack cursor) {
-        if (top.getHolder(false) instanceof BundleMenu menu && (menu.isOpenBundle(current) || menu.isOpenBundle(cursor))) {
-            return true;
-        }
-        boolean cursorEmpty = cursor == null || cursor.isEmpty();
-        boolean currentEmpty = current == null || current.isEmpty();
-        if (Bundles.isBundle(cursor) && (!currentEmpty || hasVanillaItems(cursor))) return true;
-        return Bundles.isBundle(current) && !cursorEmpty;
-    }
-
-    private static boolean hasVanillaItems(ItemStack bundle) {
-        return bundle.getItemMeta() instanceof BundleMeta meta && meta.hasItems();
-    }
-
-    /** The message key for why the item can't go in the menu, or null if it can. */
-    private String refusal(BundleMenu menu, ItemStack item, int amount, int slots) {
-        if (!plugin.allowed(item)) return "not-allowed";
-        if (!plugin.oneOfEach()) return null;
-        if (menu.contains(Bundles.itemId(item))) return "already-inside";
-        if (amount > 1 || slots > 1) return "only-one";
-        return null;
-    }
-
-    private boolean canUse(HumanEntity player) {
-        if (player.hasPermission("mythicalbundle.use")) return true;
-        plugin.message(player, "no-permission");
-        return false;
-    }
-
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
         if (event.getInventory().getHolder(false) instanceof BundleMenu menu && event.getPlayer() instanceof Player player) {
@@ -183,37 +150,42 @@ public final class BundleListener implements Listener {
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();
         if (!(player.getOpenInventory().getTopInventory().getHolder(false) instanceof BundleMenu menu)) return;
-        if (menu.saveInto(event.getDrops())) return;
         if (event.getKeepInventory()) menu.save(player);
-        else event.getDrops().addAll(menu.takeAll());
+        else event.getDrops().addAll(menu.saveInto(event.getDrops()));
     }
 
-    // ---- crafting ----
-
     @EventHandler
-    public void onPrepareCraft(PrepareItemCraftEvent event) {
+    public void onCraft(PrepareItemCraftEvent event) {
         for (ItemStack item : event.getInventory().getMatrix()) {
             if (Bundles.isBundle(item)) {
                 event.getInventory().setResult(null);
                 return;
             }
         }
-        // Every crafted bundle needs its own id.
-        if (isBundleRecipe(event.getRecipe())) event.getInventory().setResult(plugin.createBundle());
     }
 
-    @EventHandler(ignoreCancelled = true)
-    public void onCraft(CraftItemEvent event) {
-        // Shift-click crafts several from one result, which would share an id.
-        if (isBundleRecipe(event.getRecipe()) && event.isShiftClick()) event.setCancelled(true);
+    /** The message key for why the item can't go in, or null if it can. */
+    private String refusal(BundleMenu menu, ItemStack item, int amount, int slots) {
+        if (!plugin.allowed(item)) return "not-allowed";
+        if (menu.contains(Bundles.itemId(item))) return "already-inside";
+        if (amount > 1 || slots > 1) return "only-one";
+        return null;
     }
 
-    @EventHandler(ignoreCancelled = true)
-    public void onCrafter(CrafterCraftEvent event) {
-        if (isBundleRecipe(event.getRecipe())) event.setResult(plugin.createBundle());
+    private boolean canUse(HumanEntity player) {
+        if (player.hasPermission("mythicalbundle.use")) return true;
+        plugin.message(player, "no-permission");
+        return false;
     }
 
-    private static boolean isBundleRecipe(Recipe recipe) {
-        return recipe instanceof Keyed keyed && keyed.getKey().equals(MythicalBundle.RECIPE);
+    private static boolean unsafeCreative(Inventory top, ItemStack current, ItemStack cursor) {
+        if (top.getHolder(false) instanceof BundleMenu menu && (menu.isOpenBundle(current) || menu.isOpenBundle(cursor))) {
+            return true;
+        }
+        boolean cursorEmpty = cursor == null || cursor.isEmpty();
+        boolean currentEmpty = current == null || current.isEmpty();
+        boolean vanillaContents = cursor != null && cursor.getItemMeta() instanceof BundleMeta meta && meta.hasItems();
+        if (Bundles.isBundle(cursor) && (!currentEmpty || vanillaContents)) return true;
+        return Bundles.isBundle(current) && !cursorEmpty;
     }
 }
