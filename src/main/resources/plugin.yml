@@ -6,12 +6,15 @@ description: A bundle for passive items that keeps working while they're inside.
 
 commands:
   mythicalbundle:
-    description: Give a Mythical Bundle or reload.
-    usage: /mythicalbundle <give <player> [amount] | reload>
+    description: Give bundles and manage which items fit in them.
+    usage: /mythicalbundle <give <player> [amount] | allow [note] | disallow [id] | list | reload>
     aliases: [mbundle]
     permission: mythicalbundle.admin
 
 permissions:
+  mythicalbundle.use:
+    description: Open a Mythical Bundle
+    default: true
   mythicalbundle.admin:
-    description: /mythicalbundle give and reload
+    description: /mythicalbundle give, allow, disallow, list and reload
     default: op

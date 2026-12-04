@@ -60,6 +60,14 @@ public final class BundleMenu implements InventoryHolder {
         return bundleId.equals(Bundles.bundleId(item));
     }
 
+    /** True if the menu already holds an item with this id. */
+    public boolean contains(String id) {
+        for (ItemStack item : inventory.getContents()) {
+            if (id.equals(Bundles.itemId(item))) return true;
+        }
+        return false;
+    }
+
     /** Writes the menu back into the bundle. Items are given back if the bundle is gone. */
     public void save(Player player) {
         if (saved) return;

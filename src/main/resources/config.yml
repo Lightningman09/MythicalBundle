@@ -1,6 +1,30 @@
+# ---------------------------------------------------------------
+#  Allowed items
+# ---------------------------------------------------------------
+# Items that can go in the bundle, by nexo:id (or customitems:id).
+# Only add items whose effect works from the inventory.
+# The text after each id is just a note for staff.
+# Quick way: hold the item and run /mbundle allow <note>
+allowed-items:
+  mythical_soul: "Wither immunity"
+  mythical_flame: "Fire immunity"
+  mythical_feather: "No fall damage"
+  mythical_repellant: "No phantoms"
+  mythical_magnet: "Pulls your drops"
+  mythical_apple: "No hunger loss"
+
+# ---------------------------------------------------------------
+#  Limits
+# ---------------------------------------------------------------
+# Only one of each item can go in a bundle (stacking passives does nothing).
+one-of-each: true
+
+# ---------------------------------------------------------------
+#  Bundle item
+# ---------------------------------------------------------------
 item:
   material: PURPLE_BUNDLE
-  # Set to a resource pack model id to use a custom texture, e.g. "nexo:mythical_bundle"
+  # Resource pack model id for a custom texture, e.g. "nexo:mythical_bundle"
   item-model: ""
   name: "<#E6AA32>Mythical Bundle"
   lore:
@@ -8,21 +32,45 @@ item:
     - "<#E6AA32>They keep working while inside"
     - "<gray>Right-click to open"
   glint: true
+  # Shown above the list of items inside
+  contents-header: "<gray>Contains:"
 
-rows: 1
-title: "<dark_gray>Mythical Bundle"
+# ---------------------------------------------------------------
+#  Menu
+# ---------------------------------------------------------------
+menu:
+  rows: 1
+  title: "<dark_gray>Mythical Bundle"
 
-# Items allowed in the bundle, by nexo:id or customitems:id.
-# Only add items whose effect works from the inventory.
-allowed-items:
-  - mythical_soul
-  - mythical_flame
-  - mythical_feather
-  - mythical_repellant
-  - mythical_magnet
-  - mythical_apple
+# ---------------------------------------------------------------
+#  Crafting recipe
+# ---------------------------------------------------------------
+# Off by default. Letters in the shape map to the ingredients below.
+recipe:
+  enabled: false
+  shape: ["GNG", "NBN", "GNG"]
+  ingredients:
+    G: GOLD_INGOT
+    N: NETHER_STAR
+    B: BUNDLE
 
-contents-header: "<gray>Contains:"
-
+# ---------------------------------------------------------------
+#  Messages (MiniMessage format)
+# ---------------------------------------------------------------
 messages:
   not-allowed: "<red>That item can't go in a Mythical Bundle."
+  already-inside: "<red>You already have one of those in the bundle."
+  only-one: "<red>Only one of each item fits."
+  no-permission: "<red>You can't use Mythical Bundles."
+  usage: '<gray>/mbundle give \<player> [amount] | allow [note] | disallow [id] | list | reload'
+  reloaded: "<green>Mythical Bundle reloaded."
+  players-only: "<red>Only players can do that."
+  player-not-found: "<red>Player not found: <name>"
+  not-a-number: "<red>Not a number: <value>"
+  gave: "<green>Gave <amount> Mythical Bundle to <player>."
+  no-item-id: "<red>Hold a Nexo or custom item to do that."
+  allowed: "<green>Added <white><id></white> to the allowed items."
+  disallowed: "<green>Removed <white><id></white> from the allowed items."
+  not-listed: "<red><id> isn't in the allowed items."
+  list-header: "<gold>Allowed items (<count>):"
+  list-entry: "<gray>- <white><id></white> <dark_gray><note>"
