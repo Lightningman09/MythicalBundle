@@ -1,0 +1,28 @@
+item:
+  material: PURPLE_BUNDLE
+  # Set to a resource pack model id to use a custom texture, e.g. "nexo:mythical_bundle"
+  item-model: ""
+  name: "<#E6AA32>Mythical Bundle"
+  lore:
+    - "<#E6AA32>Holds your Mythical items"
+    - "<#E6AA32>They keep working while inside"
+    - "<gray>Right-click to open"
+  glint: true
+
+rows: 1
+title: "<dark_gray>Mythical Bundle"
+
+# Items allowed in the bundle, by nexo:id or customitems:id.
+# Only add items whose effect works from the inventory.
+allowed-items:
+  - mythical_soul
+  - mythical_flame
+  - mythical_feather
+  - mythical_repellant
+  - mythical_magnet
+  - mythical_apple
+
+contents-header: "<gray>Contains:"
+
+messages:
+  not-allowed: "<red>That item can't go in a Mythical Bundle."
