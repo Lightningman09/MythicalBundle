@@ -22,6 +22,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.meta.BundleMeta;
 
 public final class BundleListener implements Listener {
 
@@ -55,6 +56,15 @@ public final class BundleListener implements Listener {
         ItemStack cursor = event.getCursor();
         Inventory top = event.getView().getTopInventory();
         Inventory clicked = event.getClickedInventory();
+
+        // The creative inventory sends whole items from the client, which can overwrite a bundle.
+        if (event.getClick() == ClickType.CREATIVE) {
+            if (unsafeCreative(top, current, cursor)) {
+                event.setCancelled(true);
+                player.updateInventory();
+            }
+            return;
+        }
 
         if (top.getHolder(false) instanceof BundleMenu menu) {
             ItemStack hotbar = event.getClick() == ClickType.NUMBER_KEY
@@ -131,6 +141,20 @@ public final class BundleListener implements Listener {
             event.setCancelled(true);
             plugin.message(event.getWhoClicked(), refusal);
         }
+    }
+
+    private static boolean unsafeCreative(Inventory top, ItemStack current, ItemStack cursor) {
+        if (top.getHolder(false) instanceof BundleMenu menu && (menu.isOpenBundle(current) || menu.isOpenBundle(cursor))) {
+            return true;
+        }
+        boolean cursorEmpty = cursor == null || cursor.isEmpty();
+        boolean currentEmpty = current == null || current.isEmpty();
+        if (Bundles.isBundle(cursor) && (!currentEmpty || hasVanillaItems(cursor))) return true;
+        return Bundles.isBundle(current) && !cursorEmpty;
+    }
+
+    private static boolean hasVanillaItems(ItemStack bundle) {
+        return bundle.getItemMeta() instanceof BundleMeta meta && meta.hasItems();
     }
 
     /** The message key for why the item can't go in the menu, or null if it can. */

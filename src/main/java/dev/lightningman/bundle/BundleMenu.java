@@ -49,6 +49,7 @@ public final class BundleMenu implements InventoryHolder {
         ItemStack emptied = bundle.clone();
         plugin.write(emptied, new ItemStack[0]);
         inv.setItem(slot, emptied);
+        player.updateInventory();
         player.openInventory(menu.inventory);
     }
 
@@ -82,6 +83,7 @@ public final class BundleMenu implements InventoryHolder {
                 ItemStack updated = item.clone();
                 plugin.write(updated, items);
                 inv.setItem(slot, updated);
+                player.updateInventory();
                 return;
             }
         }
