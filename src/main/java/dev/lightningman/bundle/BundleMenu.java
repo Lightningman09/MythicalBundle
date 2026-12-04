@@ -8,7 +8,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The bundle's items are moved into this menu while it's open, and written back
@@ -16,6 +18,9 @@ import java.util.List;
  * if it somehow leaves the inventory.
  */
 public final class BundleMenu implements InventoryHolder {
+
+    /** Bundles whose items are in a menu right now. Opening one again would show it empty. */
+    private static final Set<String> OPEN = new HashSet<>();
 
     private final MythicalBundle plugin;
     private final String bundleId;
@@ -32,8 +37,11 @@ public final class BundleMenu implements InventoryHolder {
         PlayerInventory inv = player.getInventory();
         ItemStack bundle = inv.getItem(slot);
         String id = Bundles.bundleId(bundle);
-        if (id == null) return;
+        if (id == null || OPEN.contains(id)) return;
+        // A right-click on a block can also fire a right-click in the air; don't open twice.
+        if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof BundleMenu) return;
 
+        OPEN.add(id);
         BundleMenu menu = new BundleMenu(plugin, id);
         List<ItemStack> items = Bundles.nonEmpty(Bundles.contents(bundle));
         ItemStack[] slots = new ItemStack[menu.inventory.getSize()];
@@ -73,7 +81,8 @@ public final class BundleMenu implements InventoryHolder {
     public void save(Player player) {
         if (saved) return;
         saved = true;
-        ItemStack[] items = inventory.getContents();
+        OPEN.remove(bundleId);
+        ItemStack[] items = copy(inventory.getContents());
         inventory.clear();
 
         PlayerInventory inv = player.getInventory();
@@ -95,7 +104,8 @@ public final class BundleMenu implements InventoryHolder {
     /** Empties the menu and returns what was in it. */
     public List<ItemStack> takeAll() {
         saved = true;
-        List<ItemStack> items = Bundles.nonEmpty(inventory.getContents());
+        OPEN.remove(bundleId);
+        List<ItemStack> items = Bundles.nonEmpty(copy(inventory.getContents()));
         inventory.clear();
         return items;
     }
@@ -106,12 +116,19 @@ public final class BundleMenu implements InventoryHolder {
         for (ItemStack item : drops) {
             if (isOpenBundle(item)) {
                 saved = true;
+                OPEN.remove(bundleId);
                 plugin.write(item, inventory.getContents());
                 inventory.clear();
                 return true;
             }
         }
         return false;
+    }
+
+    private static ItemStack[] copy(ItemStack[] items) {
+        ItemStack[] copy = new ItemStack[items.length];
+        for (int i = 0; i < items.length; i++) copy[i] = items[i] == null ? null : items[i].clone();
+        return copy;
     }
 
     @Override
